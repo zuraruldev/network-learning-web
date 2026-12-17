@@ -1,0 +1,138 @@
+name: ZuraNet CI/CD
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: zuranet-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  ci:
+    name: Test, Typecheck & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install backend and client dependencies
+        run: |
+          npm ci
+          npm --prefix client ci
+
+      - name: Typecheck client TypeScript
+        run: npm --prefix client run typecheck
+
+      - name: Run automated server and client test suite
+        run: npm test
+
+      - name: Build production frontend bundle
+        run: npm run build
+
+      - name: Upload built frontend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zuranet-client-dist
+          path: client/dist
+          retention-days: 3
+
+  deploy:
+    name: Deploy to Arul-SRV over Tailscale
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    concurrency:
+      group: zuranet-deploy-prod
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    env:
+      HAS_TS_ID: ${{ secrets.TS_OAUTH_CLIENT_ID != '' }}
+      HAS_TS_SECRET: ${{ secrets.TS_OAUTH_SECRET != '' }}
+      HAS_SSH_KEY: ${{ secrets.VPS_SSH_KEY != '' }}
+    steps:
+      - name: Check deployment secrets readiness
+        id: check_secrets
+        run: |
+          if [ "$HAS_TS_ID" = "true" ] && [ "$HAS_TS_SECRET" = "true" ] && [ "$HAS_SSH_KEY" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Deploy skipped: add TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET, and VPS_SSH_KEY in Repository Secrets (see deploy/CICD_SETUP.md)."
+          fi
+
+      - name: Checkout repository
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: Download built frontend artifact
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: zuranet-client-dist
+          path: client/dist
+
+      - name: Connect to Tailscale tailnet
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Sync production bundle and restart zuranet.service
+        if: steps.check_secrets.outputs.ready == 'true'
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST || '100.121.100.102' }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "root@${VPS_HOST}" \
+            "mkdir -p /var/www/network-learning-web/client/dist /var/www/network-learning-web/data"
+
+          rsync -avz --delete \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new" \
+            --exclude 'node_modules' \
+            --exclude 'client/node_modules' \
+            --exclude 'data/**' \
+            --filter='P /data/**' \
+            --exclude 'server/data/**' \
+            --filter='P /server/data/**' \
+            package.json package-lock.json server \
+            "root@${VPS_HOST}:/var/www/network-learning-web/"
+
+          rsync -avz --delete \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new" \
+            client/dist/ \
+            "root@${VPS_HOST}:/var/www/network-learning-web/client/dist/"
+
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "root@${VPS_HOST}" \
+            "cd /var/www/network-learning-web && npm ci --omit=dev && systemctl restart zuranet.service && systemctl is-active --quiet zuranet.service"
+
+      - name: Verify live production health check
+        if: steps.check_secrets.outputs.ready == 'true'
+        run: |
+          for i in 1 2 3 4 5; do
+            if curl -fsS https://zuranetwork.cc.cd/api/health; then
+              echo ""
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Health check failed for https://zuranetwork.cc.cd/api/health"
+          exit 1

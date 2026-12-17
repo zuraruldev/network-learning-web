@@ -1,0 +1,21 @@
+[Unit]
+Description=ZuraNet Networking Learning Platform API
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/var/www/network-learning-web
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3001
+Environment=DB_PATH=/var/www/network-learning-web/data/zuranet.db
+Environment=MAX_REGISTRATIONS_PER_HOUR=10
+Environment=MAX_REGISTRATIONS_PER_IP_PER_HOUR=3
+Environment=MAX_TOTAL_USERS=200
+
+[Install]
+WantedBy=multi-user.target
