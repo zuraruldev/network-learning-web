@@ -12,18 +12,30 @@ export function AclNatVisualizer({ mode }: { mode: 'acl' | 'nat' }) {
   const [dst, setDst] = useState<'server' | 'internet' | 'branch'>('server');
   const [port, setPort] = useState<number>(22);
   const [exemptionFirst, setExemptionFirst] = useState(true);
+  const [hitCounts, setHitCounts] = useState<Record<number, number>>({ 10: 1, 20: 0, 30: 0, 40: 0 });
 
   if (mode === 'acl') {
     const matchedIdx = ACL_RULES.findIndex((r) => r.match(src, port, dst));
     const matched = ACL_RULES[matchedIdx];
 
+    function sendProbePacket() {
+      setHitCounts((prev) => ({ ...prev, [matched.line]: (prev[matched.line] || 0) + 1 }));
+    }
+
     return (
       <div className="wb-card" style={{ padding: 20 }}>
-        <div className="wb-kicker">SIMULATOR EVALUASI ACL TOP-DOWN</div>
-        <h2 className="wb-heading-2" style={{ marginTop: 4 }}>Uji Paket Melewati Extended ACL</h2>
-        <p style={{ margin: '4px 0 14px', fontSize: 13.5, color: 'var(--text-secondary)' }}>
-          Ubah asal paket dan protokol, lalu amati baris ACL pertama yang cocok (first-match wins).
-        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10, marginBottom: 14 }}>
+          <div>
+            <div className="wb-meta-label">Simulator evaluasi ACL top-down</div>
+            <h2 className="wb-heading-2" style={{ marginTop: 2 }}>Uji Paket Melewati Extended ACL</h2>
+            <p style={{ margin: '4px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>
+              Pilih asal, tujuan, dan port lalu kirim paket uji untuk melihat baris ACL yang cocok dan counter match bertambah.
+            </p>
+          </div>
+          <button type="button" className="wb-btn wb-btn-primary wb-btn-compact" onClick={sendProbePacket}>
+            Kirim Paket Uji
+          </button>
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
           <div>
@@ -53,6 +65,8 @@ export function AclNatVisualizer({ mode }: { mode: 'acl' | 'nat' }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {ACL_RULES.map((rule, idx) => {
             const isMatch = idx === matchedIdx;
+            const passedOver = idx < matchedIdx;
+            const hits = hitCounts[rule.line] || 0;
             return (
               <div
                 key={rule.line}
@@ -60,11 +74,10 @@ export function AclNatVisualizer({ mode }: { mode: 'acl' | 'nat' }) {
                   display: 'flex',
                   flexWrap: 'wrap',
                   justifyContent: 'space-between',
+                  alignItems: 'center',
                   gap: 8,
                   padding: '9px 12px',
                   borderRadius: 'var(--radius-chip)',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 12.5,
                   background: isMatch
                     ? rule.action === 'PERMIT'
                       ? 'var(--accent-soft)'
@@ -79,14 +92,18 @@ export function AclNatVisualizer({ mode }: { mode: 'acl' | 'nat' }) {
                   }`,
                 }}
               >
-                <span>
+                <code style={{ fontSize: 12.5 }}>
                   {rule.line}: {rule.text}
-                </span>
-                {isMatch && (
-                  <strong style={{ color: rule.action === 'PERMIT' ? 'var(--accent)' : 'var(--danger)' }}>
-                    COCOK -&gt; {rule.action}
-                  </strong>
-                )}
+                </code>
+                <div className="wb-num" style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12 }}>
+                  <span style={{ color: 'var(--text-muted)' }}>({hits} matches)</span>
+                  {passedOver && <span style={{ color: 'var(--text-muted)' }}>dilewati</span>}
+                  {isMatch && (
+                    <strong style={{ color: rule.action === 'PERMIT' ? 'var(--accent)' : 'var(--danger)' }}>
+                      COCOK -&gt; {rule.action}
+                    </strong>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -105,8 +122,8 @@ export function AclNatVisualizer({ mode }: { mode: 'acl' | 'nat' }) {
 
   return (
     <div className="wb-card" style={{ padding: 20 }}>
-      <div className="wb-kicker">SIMULATOR NAT EXEMPTION VS PAT OVERLOAD</div>
-      <h2 className="wb-heading-2" style={{ marginTop: 4 }}>Uji Urutan ACL NAT untuk Internet &amp; VPN</h2>
+      <div className="wb-meta-label">Simulator NAT Exemption vs PAT Overload</div>
+      <h2 className="wb-heading-2" style={{ marginTop: 2 }}>Uji Urutan ACL NAT untuk Internet &amp; VPN</h2>
       <p style={{ margin: '4px 0 14px', fontSize: 13.5, color: 'var(--text-secondary)' }}>
         Lihat kenapa baris deny VPN wajib berada di atas baris permit PAT saat ada Site-to-Site IPsec.
       </p>
@@ -128,32 +145,63 @@ export function AclNatVisualizer({ mode }: { mode: 'acl' | 'nat' }) {
         </button>
         <button
           type="button"
-          className="wb-btn wb-btn-secondary wb-btn-compact"
+          className={`wb-btn wb-btn-compact ${exemptionFirst ? 'wb-btn-secondary' : 'wb-btn-accent'}`}
           onClick={() => setExemptionFirst((v) => !v)}
         >
           Urutan ACL: {exemptionFirst ? 'Benar (Deny VPN di Atas)' : 'Salah (Permit PAT di Atas)'}
         </button>
       </div>
 
+      {/* PIPELINE TRACE VISUAL */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
+        <div className="wb-panel-recessed" style={{ padding: '10px 12px' }}>
+          <div className="wb-meta-label">1. Paket Masuk (Inside)</div>
+          <code style={{ display: 'block', marginTop: 4, fontSize: 12.5 }}>10.50.10.15 -&gt; {dst === 'branch' ? '10.60.70.10' : '203.0.113.1'}</code>
+        </div>
+        <div
+          className="wb-panel-recessed"
+          style={{
+            padding: '10px 12px',
+            borderColor: entersVpn ? 'var(--accent)' : dst === 'branch' ? 'var(--danger)' : 'var(--accent-secondary)',
+          }}
+        >
+          <div className="wb-meta-label">2. Evaluasi ACL NAT</div>
+          <code style={{ display: 'block', marginTop: 4, fontSize: 12.5 }}>
+            {entersVpn ? 'deny ip HQ Branch (Exempt)' : 'permit ip HQ any (PAT)'}
+          </code>
+        </div>
+        <div
+          className="wb-panel-recessed"
+          style={{
+            padding: '10px 12px',
+            borderColor: entersVpn ? 'var(--accent)' : dst === 'branch' ? 'var(--danger)' : 'var(--accent)',
+          }}
+        >
+          <div className="wb-meta-label">3. Keluar Interface WAN</div>
+          <code style={{ display: 'block', marginTop: 4, fontSize: 12.5, color: entersVpn ? 'var(--accent)' : dst === 'branch' ? 'var(--danger)' : 'var(--accent-secondary)' }}>
+            {hitsPat ? '198.51.100.2:51420 (PAT)' : 'IPsec ESP Encrypted'}
+          </code>
+        </div>
+      </div>
+
       <div
         className="wb-panel-recessed"
         style={{
           padding: 14,
-          fontFamily: 'var(--font-mono)',
           fontSize: 12.5,
           display: 'flex',
           flexDirection: 'column',
           gap: 6,
         }}
       >
-        <div>Inside Local (Asal): 10.50.10.15:51420</div>
-        <div>
+        <code>Inside Local (Asal): 10.50.10.15:51420</code>
+        <code>
           Inside Global (Keluar WAN):{' '}
           <strong style={{ color: entersVpn ? 'var(--accent)' : hitsPat && dst === 'branch' ? 'var(--danger)' : 'var(--accent-secondary)' }}>
             {hitsPat ? '198.51.100.2:51420 (Diterjemahkan PAT)' : '10.50.10.15 (Tetap Privat -> Masuk Crypto Map IPsec)'}
           </strong>
-        </div>
-        <div style={{ marginTop: 4, fontFamily: 'var(--font-body)', fontSize: 13.5, color: 'var(--text-secondary)' }}>
+        </code>
+        <div style={{ marginTop: 4, fontSize: 13.5, color: 'var(--text-secondary)' }}>
           {entersVpn
             ? 'SUKSES: Paket ke Branch dikecualikan dari PAT sehingga langsung cocok dengan ACL-VPN dan dienkripsi IPsec ESP.'
             : dst === 'branch'

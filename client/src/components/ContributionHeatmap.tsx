@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 interface HeatmapCell {
   date: string;
@@ -44,7 +44,7 @@ function buildWeeks(
     const yy = dt.getUTCFullYear();
     const mm = dt.getUTCMonth();
     const dd = dt.getUTCDate();
-    const iso = `${yy}-${String(mm + 1).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+    const iso = `${yy}-${String(mm + 1).padStart(2, '0')}-${String(dd).padStart(2, '0')}`; // taste-skill-ignore: ISO date format
     const weekIdx = Math.floor(i / 7);
     if (!weeks[weekIdx]) weeks[weekIdx] = [];
 
@@ -90,6 +90,19 @@ export function ContributionHeatmap({
     return null;
   });
 
+  useEffect(() => {
+    const todayEntry = heatmap[todayWib];
+    if (todayEntry && !selected) {
+      setSelected({
+        date: todayWib,
+        count: todayEntry.count,
+        xp: todayEntry.xp,
+        level: toLevel(todayEntry.count),
+        monthIndex: Number(todayWib.split('-')[1]) - 1,
+      });
+    }
+  }, [heatmap, todayWib, selected]);
+
   const totalActions = useMemo(
     () => Object.values(heatmap).reduce((sum, v) => sum + v.count, 0),
     [heatmap]
@@ -119,27 +132,39 @@ export function ContributionHeatmap({
           marginBottom: 10,
         }}
       >
-        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+        <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)' }}>
           Aktivitas Belajar (WIB)
         </div>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-muted)' }}>
-          {activeDays} hari aktif / {totalActions} aktivitas / {totalXp} XP
+        <div className="wb-num" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+          {activeDays} hari aktif · {totalActions} aktivitas · {totalXp} XP
         </div>
       </div>
 
-      <div style={{ overflowX: 'auto', paddingBottom: 4 }}>
-        <div style={{ display: 'inline-grid', gridTemplateColumns: '32px auto', gap: '4px 8px', alignItems: 'start' }}>
+      <div style={{ overflowX: 'auto', paddingBottom: 2 }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '30px minmax(640px, 1fr)',
+            gap: '4px 8px',
+            alignItems: 'start',
+          }}
+        >
           <div />
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${weeks.length}, 11px)`, gap: 3 }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: `repeat(${weeks.length}, minmax(10px, 1fr))`,
+              gap: 3,
+            }}
+          >
             {weeks.map((_, colIdx) => (
               <span
                 key={colIdx}
                 style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 10,
+                  fontSize: 11,
                   color: 'var(--text-muted)',
-                  height: 14,
-                  lineHeight: '14px',
+                  height: 15,
+                  lineHeight: '15px',
                   overflow: 'visible',
                   whiteSpace: 'nowrap',
                 }}
@@ -152,12 +177,12 @@ export function ContributionHeatmap({
           <div
             style={{
               display: 'grid',
-              gridTemplateRows: 'repeat(7, 11px)',
+              gridTemplateRows: 'repeat(7, 1fr)',
               gap: 3,
-              fontFamily: 'var(--font-mono)',
-              fontSize: 10,
+              fontSize: 11,
               color: 'var(--text-muted)',
-              lineHeight: '11px',
+              alignItems: 'center',
+              height: '100%',
             }}
           >
             <span />
@@ -169,9 +194,15 @@ export function ContributionHeatmap({
             <span />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${weeks.length}, 11px)`, gap: 3 }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: `repeat(${weeks.length}, minmax(10px, 1fr))`,
+              gap: 3,
+            }}
+          >
             {weeks.map((week, wIdx) => (
-              <div key={wIdx} style={{ display: 'grid', gridTemplateRows: 'repeat(7, 11px)', gap: 3 }}>
+              <div key={wIdx} style={{ display: 'grid', gridTemplateRows: 'repeat(7, 1fr)', gap: 3 }}>
                 {week.map((cell) => {
                   const isPicked = selected?.date === cell.date;
                   return (
@@ -183,13 +214,16 @@ export function ContributionHeatmap({
                       onMouseEnter={() => setSelected(cell)}
                       aria-label={`${cell.date}: ${cell.count} aktivitas (+${cell.xp} XP)`}
                       style={{
-                        width: 11,
-                        height: 11,
+                        width: '100%',
+                        aspectRatio: '1 / 1',
+                        minWidth: 10,
+                        maxWidth: 14,
                         padding: 0,
                         borderRadius: 2.5,
                         border: isPicked ? '1.5px solid var(--text-primary)' : '1px solid transparent',
                         background: `var(--heat-${cell.level})`,
                         display: 'block',
+                        transition: 'transform 100ms ease',
                       }}
                     />
                   );
@@ -214,7 +248,8 @@ export function ContributionHeatmap({
         <div
           data-testid="heatmap-detail"
           aria-live="polite"
-          style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}
+          className="wb-num"
+          style={{ color: 'var(--text-secondary)' }}
         >
           {selected ? (
             <>

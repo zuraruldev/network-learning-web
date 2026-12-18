@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { StepperNode, StepperStep } from '../../data/types';
 
 interface TopologyStepperProps {
@@ -24,11 +24,22 @@ export function TopologyStepperVisualizer({
 }: TopologyStepperProps) {
   const [stepIdx, setStepIdx] = useState(0);
   const [failoverOn, setFailoverOn] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [inspectedNodeId, setInspectedNodeId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!playing || failoverOn) return;
+    const timer = window.setInterval(() => {
+      setStepIdx((i) => (i + 1) % steps.length);
+    }, 1400);
+    return () => window.clearInterval(timer);
+  }, [playing, failoverOn, steps.length]);
 
   const step = steps[stepIdx] || steps[0];
   const nodeWidth = 156;
   const gap = 54;
   const totalWidth = Math.max(540, nodes.length * nodeWidth + (nodes.length - 1) * gap + 48);
+  const inspectedNode = nodes.find((n) => n.id === inspectedNodeId) || null;
 
   return (
     <div className="wb-card" style={{ padding: 20 }}>
@@ -43,8 +54,8 @@ export function TopologyStepperVisualizer({
         }}
       >
         <div>
-          <div className="wb-kicker">VISUALIZER TOPOLOGI INTERAKTIF</div>
-          <h2 className="wb-heading-2" style={{ marginTop: 4 }}>{title}</h2>
+          <div className="wb-meta-label">Simulasi topologi interaktif</div>
+          <h2 className="wb-heading-2" style={{ marginTop: 2 }}>{title}</h2>
           <p style={{ margin: '4px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>{subtitle}</p>
         </div>
 
@@ -52,9 +63,12 @@ export function TopologyStepperVisualizer({
           {failoverToggle && (
             <button
               type="button"
-              className={`wb-btn wb-btn-compact ${failoverOn ? 'wb-btn-primary' : 'wb-btn-secondary'}`}
+              className={`wb-btn wb-btn-compact ${failoverOn ? 'wb-btn-accent' : 'wb-btn-secondary'}`}
               aria-pressed={failoverOn}
-              onClick={() => setFailoverOn((v) => !v)}
+              onClick={() => {
+                setPlaying(false);
+                setFailoverOn((v) => !v);
+              }}
             >
               {failoverOn ? 'Pulihkan Link Primary' : failoverToggle.label}
             </button>
@@ -62,14 +76,30 @@ export function TopologyStepperVisualizer({
           <button
             type="button"
             className="wb-btn wb-btn-secondary wb-btn-compact"
-            onClick={() => setStepIdx((i) => (i + steps.length - 1) % steps.length)}
+            onClick={() => {
+              setFailoverOn(false);
+              setPlaying((p) => !p);
+            }}
+          >
+            {playing ? 'Jeda' : 'Putar Otomatis'}
+          </button>
+          <button
+            type="button"
+            className="wb-btn wb-btn-secondary wb-btn-compact"
+            onClick={() => {
+              setPlaying(false);
+              setStepIdx((i) => (i + steps.length - 1) % steps.length);
+            }}
           >
             Sebelumnya
           </button>
           <button
             type="button"
             className="wb-btn wb-btn-primary wb-btn-compact"
-            onClick={() => setStepIdx((i) => (i + 1) % steps.length)}
+            onClick={() => {
+              setPlaying(false);
+              setStepIdx((i) => (i + 1) % steps.length);
+            }}
           >
             Tahap ({stepIdx + 1}/{steps.length})
           </button>
@@ -86,6 +116,7 @@ export function TopologyStepperVisualizer({
           {nodes.slice(0, -1).map((_, idx) => {
             const x1 = 24 + idx * (nodeWidth + gap) + nodeWidth;
             const x2 = x1 + gap;
+            const midX = (x1 + x2) / 2;
             const isBrokenLink =
               failoverOn &&
               failoverToggle &&
@@ -94,22 +125,31 @@ export function TopologyStepperVisualizer({
             const isActive = !isBrokenLink && step.activeLinkIndexes.includes(idx);
 
             return (
-              <line
-                key={idx}
-                x1={x1}
-                y1={72}
-                x2={x2}
-                y2={72}
-                stroke={
-                  isBrokenLink
-                    ? 'var(--danger)'
-                    : isActive
-                    ? 'var(--wire-active)'
-                    : 'var(--wire-idle)'
-                }
-                strokeWidth={isActive || isBrokenLink ? 3.2 : 2}
-                strokeDasharray={isActive ? undefined : '5 5'}
-              />
+              <g key={idx}>
+                <line
+                  x1={x1}
+                  y1={72}
+                  x2={x2}
+                  y2={72}
+                  stroke={
+                    isBrokenLink
+                      ? 'var(--danger)'
+                      : isActive
+                      ? 'var(--wire-active)'
+                      : 'var(--wire-idle)'
+                  }
+                  strokeWidth={isActive || isBrokenLink ? 3 : 2}
+                  strokeDasharray={isActive ? undefined : '5 5'}
+                  className={isActive ? 'wb-wire-flow' : undefined}
+                />
+                {isBrokenLink && (
+                  <g>
+                    <circle cx={midX} cy={72} r={9} fill="var(--bg-recessed)" stroke="var(--danger)" strokeWidth="1.6" />
+                    <line x1={midX - 4} y1={68} x2={midX + 4} y2={76} stroke="var(--danger)" strokeWidth="1.8" />
+                    <line x1={midX + 4} y1={68} x2={midX - 4} y2={76} stroke="var(--danger)" strokeWidth="1.8" />
+                  </g>
+                )}
+              </g>
             );
           })}
 
@@ -119,35 +159,51 @@ export function TopologyStepperVisualizer({
             const isBroken = failoverOn && failoverToggle?.brokenNodeId === n.id;
             const isBackupActive = failoverOn && failoverToggle?.backupNodeId === n.id;
             const isActive = isBackupActive || (!isBroken && step.activeNodeIds.includes(n.id));
+            const isPicked = inspectedNodeId === n.id;
 
             return (
-              <g key={n.id}>
+              <g
+                key={n.id}
+                role="button"
+                tabIndex={0}
+                className="wb-node-interactive"
+                aria-label={`Inspeksi ${n.label}`}
+                onClick={() => setInspectedNodeId((curr) => (curr === n.id ? null : n.id))}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setInspectedNodeId((curr) => (curr === n.id ? null : n.id));
+                  }
+                }}
+              >
                 <rect
                   x={x}
                   y={24}
                   width={nodeWidth}
                   height={96}
-                  rx={8}
+                  rx={6}
                   fill="var(--device-fill)"
                   stroke={
                     isBroken
                       ? 'var(--danger)'
+                      : isPicked
+                      ? 'var(--text-primary)'
                       : isActive
                       ? 'var(--accent)'
                       : 'var(--border-strong)'
                   }
-                  strokeWidth={isActive || isBroken ? 2.4 : 1.5}
+                  strokeWidth={isActive || isBroken || isPicked ? 2.2 : 1.4}
                 />
                 <circle
                   cx={x + nodeWidth - 14}
                   cy={38}
-                  r={4.5}
+                  r={4.2}
                   fill={isBroken ? 'var(--danger)' : isActive ? 'var(--accent)' : 'var(--border-strong)'}
                 />
                 <text x={cx} y={66} textAnchor="middle" fill="var(--text-primary)" fontWeight={700} fontSize={13}>
                   {n.label}
                 </text>
-                <text x={cx} y={88} textAnchor="middle" fill="var(--text-muted)" fontFamily="var(--font-mono)" fontSize={10.5}>
+                <text x={cx} y={88} textAnchor="middle" fill="var(--text-muted)" fontFamily="IBM Plex Mono, monospace" fontSize={10.5}>
                   {isBroken ? 'LINK DOWN' : isBackupActive ? 'ACTIVE FAILOVER' : n.sublabel}
                 </text>
               </g>
@@ -155,6 +211,34 @@ export function TopologyStepperVisualizer({
           })}
         </svg>
       </div>
+
+      {inspectedNode && (
+        <div
+          style={{
+            marginTop: 10,
+            padding: '9px 12px',
+            borderRadius: 'var(--radius-chip)',
+            background: 'var(--bg-recessed)',
+            border: '1px solid var(--border-strong)',
+            fontSize: 12.5,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 10,
+          }}
+        >
+          <span>
+            <strong>{inspectedNode.label}</strong> ({inspectedNode.kind}): {inspectedNode.sublabel}
+          </span>
+          <button
+            type="button"
+            className="wb-btn wb-btn-ghost wb-btn-compact"
+            onClick={() => setInspectedNodeId(null)}
+          >
+            Tutup
+          </button>
+        </div>
+      )}
 
       <div
         style={{
@@ -183,11 +267,11 @@ export function TopologyStepperVisualizer({
               margin: '12px 0 0',
               padding: '10px 12px',
               borderRadius: 'var(--radius-chip)',
-              background: 'var(--bg-recessed)',
+              background: '#09090c',
               border: '1px solid var(--border-subtle)',
               fontSize: 12.5,
               overflowX: 'auto',
-              color: 'var(--text-primary)',
+              color: '#d8f3e7',
             }}
           >
             {step.codeSnippet}

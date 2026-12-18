@@ -203,7 +203,7 @@ export function StudyCasesPage() {
       <section className="wb-card" style={{ padding: 22 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 14 }}>
           <div>
-            <div className="wb-kicker">BUILD FROM SCRATCH (SPOILER-LOCKED)</div>
+            <div className="wb-meta-label">Build from scratch (spoiler-locked)</div>
             <h1 className="wb-heading-1" style={{ marginTop: 4 }}>Study Cases NETCOMP 5.0</h1>
             <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--text-secondary)', maxWidth: '64ch' }}>
               Bangun topologi dari nol di Packet Tracer 9.0.1 (SC-01 sampai SC-04) atau PNETLab (SC-05). Kunci solusi sengaja terkunci agar kamu terlatih Zero-AI.
@@ -244,7 +244,7 @@ export function StudyCasesPage() {
       <section className="wb-card-featured" style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
           <div>
-            <div className="wb-kicker">{current.code} / {current.platform} / TARGET {current.durationTarget}</div>
+            <div className="wb-meta-label">{current.code} · {current.platform} · Target {current.durationTarget}</div>
             <h2 className="wb-heading-2" style={{ marginTop: 4 }}>{current.title}</h2>
           </div>
           <span className={`wb-chip ${allTasksDone || isCompletedSaved ? 'wb-diff-easy' : `wb-diff-${current.difficulty}`}`}>
@@ -367,7 +367,7 @@ export function StudyCasesPage() {
       <section className="wb-card" style={{ padding: 22, borderColor: 'var(--accent-secondary)' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <div>
-            <div className="wb-kicker" style={{ color: 'var(--accent-secondary)' }}>SPOILER-ISOLATED SOLUTION</div>
+            <div className="wb-meta-label" style={{ color: 'var(--accent-secondary)' }}>Solusi terisolasi (spoiler-locked)</div>
             <h3 style={{ margin: '4px 0 0', fontSize: 16, fontWeight: 700 }}>
               Kunci Referensi Konfigurasi {current.code}
             </h3>

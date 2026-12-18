@@ -35,6 +35,13 @@ describe('Dashboard & Auth Pages', () => {
 
     const recCards = screen.getAllByTestId('recommended-card');
     expect(recCards).toHaveLength(4);
+
+    // Interactive CORE-ARJUNA live topology lab on Dashboard
+    expect(screen.getByText(/Uji Ping, Failover HSRP/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Putuskan CORE-1 \(HSRP Failover\)/i }));
+    expect(screen.getByText(/Active \(Pri 100\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Uji SSH PC-MKT \(VTY ACL\)/i }));
+    expect(screen.getByText(/PC-MKT \(V30\)/i)).toBeInTheDocument();
   });
 
   it('toggles_dashboard_track_between_penyisihan_and_final', async () => {

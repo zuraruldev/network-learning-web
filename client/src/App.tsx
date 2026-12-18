@@ -4,12 +4,12 @@ import { AppProvider } from './context/AppContext';
 import { AppShell } from './components/AppShell';
 import { StatePanel } from './components/StatePanel';
 import { DashboardPage } from './pages/DashboardPage';
+import { LearnPage } from './pages/LearnPage';
+import { ModuleViewPage } from './pages/ModuleViewPage';
+import { PracticePage } from './pages/PracticePage';
+import { CliTrainerPage } from './pages/CliTrainerPage';
+import { VlsmArenaPage } from './pages/VlsmArenaPage';
 
-const LearnPage = lazy(() => import('./pages/LearnPage').then((m) => ({ default: m.LearnPage })));
-const ModuleViewPage = lazy(() => import('./pages/ModuleViewPage').then((m) => ({ default: m.ModuleViewPage })));
-const PracticePage = lazy(() => import('./pages/PracticePage').then((m) => ({ default: m.PracticePage })));
-const CliTrainerPage = lazy(() => import('./pages/CliTrainerPage').then((m) => ({ default: m.CliTrainerPage })));
-const VlsmArenaPage = lazy(() => import('./pages/VlsmArenaPage').then((m) => ({ default: m.VlsmArenaPage })));
 const QuizHuntPage = lazy(() => import('./pages/QuizHuntPage').then((m) => ({ default: m.QuizHuntPage })));
 const StudyCasesPage = lazy(() => import('./pages/StudyCasesPage').then((m) => ({ default: m.StudyCasesPage })));
 const KamusPage = lazy(() => import('./pages/KamusPage').then((m) => ({ default: m.KamusPage })));

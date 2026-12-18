@@ -35,7 +35,7 @@ export function ModuleMicroQuiz({
     <section className="wb-card" style={{ padding: 22 }} aria-label="Uji Pemahaman Modul">
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 14 }}>
         <div>
-          <div className="wb-kicker">CEK PEMAHAMAN SINGKAT</div>
+          <div className="wb-meta-label">Cek pemahaman singkat</div>
           <h2 className="wb-heading-2" style={{ marginTop: 4 }}>Uji Cepat Sebelum Lanjut</h2>
         </div>
         {(alreadyCompleted || passed) && (

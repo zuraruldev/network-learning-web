@@ -138,7 +138,7 @@ export function ProfilePage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <NetworkAvatar motif={user.avatarMotif} name={user.displayName} size={60} />
             <div>
-              <div className="wb-kicker">PROFIL PRIBADI (@{user.username})</div>
+              <div className="wb-meta-label">Profil pribadi (@{user.username})</div>
               <h1 className="wb-heading-1">{user.displayName}</h1>
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
                 Streak saat ini: {summary.currentStreak} hari / Rekor: {summary.longestStreak} hari / Total: {summary.totalXp} XP

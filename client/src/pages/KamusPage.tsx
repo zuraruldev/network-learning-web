@@ -42,7 +42,7 @@ export function KamusPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
       <section className="wb-card" style={{ padding: 22 }}>
-        <div className="wb-kicker">KAMUS PEMULA &amp; REFERENSI PACKET TRACER 9.0.1</div>
+        <div className="wb-meta-label">Kamus pemula &amp; referensi Packet Tracer 9.0.1</div>
         <h1 className="wb-heading-1" style={{ marginTop: 4 }}>
           Kamus Perangkat, Istilah &amp; Cheat Sheet CLI
         </h1>
@@ -67,7 +67,7 @@ export function KamusPage() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <div className="wb-tab-bar" role="tablist" aria-label="Filter Kamus">
           {([
             ['all', 'Semua Istilah'],
             ['hardware', 'Hardware Packet Tracer'],
@@ -79,7 +79,9 @@ export function KamusPage() {
             <button
               key={key}
               type="button"
-              className={`wb-btn wb-btn-compact ${tab === key ? 'wb-btn-primary' : 'wb-btn-secondary'}`}
+              role="tab"
+              aria-selected={tab === key}
+              className="wb-tab-btn"
               onClick={() => setTab(key)}
             >
               {label}
@@ -92,7 +94,7 @@ export function KamusPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {PT_GOLDEN_RULES.map((rule) => (
             <article key={rule.number} className="wb-card" style={{ padding: 20, borderColor: 'var(--accent-secondary)' }}>
-              <div className="wb-kicker" style={{ color: 'var(--accent-secondary)' }}>ATURAN EMAS #{rule.number}</div>
+              <div className="wb-meta-label" style={{ color: 'var(--accent-secondary)' }}>Aturan emas #{rule.number}</div>
               <h2 className="wb-heading-2" style={{ marginTop: 4 }}>{rule.title}</h2>
               <code
                 style={{
@@ -118,7 +120,7 @@ export function KamusPage() {
             <article key={block.id} className="wb-card" style={{ padding: 20 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 10 }}>
                 <div>
-                  <div className="wb-kicker">{block.deviceScope}</div>
+                  <div className="wb-meta-label">{block.deviceScope}</div>
                   <h2 className="wb-heading-2" style={{ marginTop: 2 }}>{block.title}</h2>
                 </div>
                 <button

@@ -99,7 +99,7 @@ export function PracticePage() {
       <section className="wb-card" style={{ padding: 22 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
           <div>
-            <div className="wb-kicker">ARENA LATIHAN TRACK 1: PACKET TRACER 9.0.1</div>
+            <div className="wb-meta-label">Arena latihan Track 1: Packet Tracer 9.0.1</div>
             <h1 className="wb-heading-1" style={{ marginTop: 4 }}>
               Latihan Zero-AI (CLI, VLSM &amp; Fault Hunt)
             </h1>
@@ -204,7 +204,7 @@ export function PracticePage() {
                 key={item.key}
                 to={item.to}
                 data-testid="challenge-row"
-                className="wb-card"
+                className="wb-card-interactive"
                 style={{
                   padding: '14px 18px',
                   textDecoration: 'none',

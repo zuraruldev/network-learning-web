@@ -61,7 +61,7 @@ export function QuizHuntPage() {
       <section className="wb-card-featured" style={{ padding: 22 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 }}>
           <div>
-            <div className="wb-kicker">{challenge.mode === 'fault-hunt' ? 'ANALISIS KONFIGURASI RUSAK' : 'UJI KONSEP NETCOMP'}</div>
+            <div className="wb-meta-label">{challenge.mode === 'fault-hunt' ? 'Analisis konfigurasi rusak' : 'Uji konsep NETCOMP'}</div>
             <h1 className="wb-heading-1" style={{ marginTop: 4 }}>{challenge.title}</h1>
             <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--text-secondary)' }}>{challenge.summary}</p>
           </div>

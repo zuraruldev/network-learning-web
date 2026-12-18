@@ -12,12 +12,12 @@ import { QUIZ_CHALLENGES } from '../data/quizzes';
 import { STUDY_CASES } from '../data/studyCases';
 import { getNetcompCountdown } from '../lib/countdown';
 import { ContributionHeatmap } from '../components/ContributionHeatmap';
+import { LiveTopologyWorkbench } from '../components/visualizers/LiveTopologyWorkbench';
 import {
   CliPromptIcon,
   NetworkAvatar,
   RouterIcon,
   SubnetGridIcon,
-  SwitchL3Icon,
   TroubleshootIcon,
 } from '../components/NetworkIcons';
 import { StatePanel } from '../components/StatePanel';
@@ -33,7 +33,7 @@ interface RecommendationCard {
 }
 
 export function DashboardPage() {
-  const { user, summary, loading, error, track, setTrack, refreshSummary } = useApp();
+  const { user, summary, error, track, setTrack, refreshSummary } = useApp();
 
   const completedSet = useMemo(() => {
     const s = new Set<string>();
@@ -96,8 +96,9 @@ export function DashboardPage() {
     ];
 
     const pending = pool.filter((p) => !p.done);
-    const chosen = pending.length >= 4 ? pending.slice(0, 4) : [...pending, ...pool.filter((p) => p.done)].slice(0, 4);
-    return chosen;
+    return pending.length >= 4
+      ? pending.slice(0, 4)
+      : [...pending, ...pool.filter((p) => p.done)].slice(0, 4);
   }, [completedSet]);
 
   const stageRows = useMemo(() => {
@@ -123,16 +124,6 @@ export function DashboardPage() {
   const activeTotal = track === 'penyisihan' ? PENYISIHAN_TOTAL : FINAL_TOTAL;
   const pct = Math.round((activeDone / activeTotal) * 100);
 
-  if (loading) {
-    return (
-      <StatePanel
-        kind="loading"
-        title="Memuat Workbench ZuraNet"
-        message="Menyiapkan progres belajar dan peta aktivitas harian Anda."
-      />
-    );
-  }
-
   if (error) {
     return (
       <StatePanel
@@ -149,122 +140,132 @@ export function DashboardPage() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
-      {/* TOP BAND: PROFILE SUMMARY + 52-WEEK CONTRIBUTION HEATMAP */}
-      <section
-        aria-label="Ringkasan Profil dan Aktivitas Belajar"
-        className="wb-card-featured"
-        style={{ padding: 'clamp(16px, 2.5vw, 24px)' }}
-      >
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(250px,0.95fr)_minmax(0,1.65fr)] gap-6 items-start">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <NetworkAvatar
-                motif={user?.avatarMotif || 'router'}
-                name={user?.displayName || 'Tamu'}
-                size={56}
-              />
-              <div>
-                <div className="wb-kicker">
-                  {user ? `@${user.username}` : 'MODE TAMU (LOKAL)'}
-                </div>
-                <h1 className="wb-heading-1" style={{ fontSize: 'clamp(20px, 2.4vw, 26px)' }}>
-                  Halo, {user ? user.displayName : 'Peserta Tamu'}
-                </h1>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      {/* TITLE ROW & DATA-TERMINAL TRACK TABS */}
+      <section aria-label="Ringkasan Akun dan Jalur Kompetisi" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 14,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <NetworkAvatar
+              motif={user?.avatarMotif || 'router'}
+              name={user?.displayName || 'Tamu'}
+              size={46}
+            />
+            <div>
+              <div className="wb-meta-label">
+                {user ? `@${user.username}` : 'Mode tamu (tersimpan lokal di browser)'}
               </div>
+              <h1 className="wb-heading-1" style={{ marginTop: 1 }}>
+                Halo, {user ? user.displayName : 'Peserta Tamu'}
+              </h1>
             </div>
-
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 14,
-                fontFamily: 'var(--font-mono)',
-                fontSize: 13,
-              }}
-            >
-              <div>
-                <span style={{ color: 'var(--accent-secondary)', fontWeight: 700, fontSize: 16 }}>
-                  {summary.currentStreak}
-                </span>{' '}
-                <span style={{ color: 'var(--text-secondary)' }}>hari streak</span>
-              </div>
-              <div>
-                <span style={{ color: 'var(--accent)', fontWeight: 700, fontSize: 16 }}>
-                  {summary.totalXp}
-                </span>{' '}
-                <span style={{ color: 'var(--text-secondary)' }}>XP</span>
-              </div>
-              <div>
-                <span style={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: 16 }}>
-                  {activeDone} / {activeTotal} unit
-                </span>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              {user ? (
-                <Link to="/profil" className="wb-btn wb-btn-secondary">
-                  Lihat Profil
-                </Link>
-              ) : (
-                <Link to="/login" className="wb-btn wb-btn-primary">
-                  Masuk untuk Sinkronisasi
-                </Link>
-              )}
-              <Link to={`/belajar/${nextModule.slug}`} className="wb-btn wb-btn-secondary">
-                Lanjut: {nextModule.code}
-              </Link>
-            </div>
-
-            {!user && (
-              <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-muted)' }}>
-                Progres sementara tersimpan di browser ini. Masuk atau buat akun agar aktivitas dan heatmap tersinkron antar perangkat.
-              </p>
-            )}
           </div>
 
-          <ContributionHeatmap
-            heatmap={summary.heatmap}
-            activeDays={summary.activeDays}
-            totalXp={summary.totalXp}
-            todayWib={summary.todayWib}
-          />
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+            <Link to={`/belajar/${nextModule.slug}`} className="wb-btn wb-btn-primary wb-btn-compact">
+              Buka Modul Interaktif
+            </Link>
+            {user ? (
+              <Link to="/profil" className="wb-btn wb-btn-secondary wb-btn-compact">
+                Lihat Profil
+              </Link>
+            ) : (
+              <Link to="/login" className="wb-btn wb-btn-secondary wb-btn-compact">
+                Masuk untuk Sinkronisasi
+              </Link>
+            )}
+          </div>
+        </div>
+
+        <div className="wb-tab-bar" role="group" aria-label="Pilih Jalur Kompetisi">
+          <button
+            type="button"
+            className="wb-tab-btn"
+            aria-pressed={track === 'penyisihan'}
+            onClick={() => setTrack('penyisihan')}
+          >
+            Track 1: Penyisihan (Packet Tracer 9.0.1)
+          </button>
+          <button
+            type="button"
+            className="wb-tab-btn"
+            aria-pressed={track === 'final'}
+            onClick={() => setTrack('final')}
+          >
+            Track 2: Final (PNETLab Cisco IOL)
+          </button>
+        </div>
+
+        {/* UNIFIED 1PX-DIVIDED KPI STRIP (NO ICON-IN-TILE CARDS) */}
+        <div className="wb-kpi-strip wb-num">
+          <div className="wb-kpi-cell">
+            <div className="wb-meta-label">Streak harian (WIB)</div>
+            <div style={{ marginTop: 4, fontSize: 22, fontWeight: 600, color: 'var(--text-primary)' }}>
+              {summary.currentStreak} <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--text-muted)' }}>hari</span>
+            </div>
+          </div>
+          <div className="wb-kpi-cell">
+            <div className="wb-meta-label">Total pengalaman</div>
+            <div style={{ marginTop: 4, fontSize: 22, fontWeight: 600, color: 'var(--accent)' }}>
+              {summary.totalXp} <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--text-muted)' }}>XP</span>
+            </div>
+          </div>
+          <div className="wb-kpi-cell">
+            <div className="wb-meta-label">
+              {track === 'penyisihan' ? 'Progres Fokus Penyisihan' : 'Progres Persiapan Final'}
+            </div>
+            <div style={{ marginTop: 4, fontSize: 22, fontWeight: 600, color: 'var(--text-primary)' }}>
+              {activeDone} / {activeTotal} unit{' '}
+              <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-muted)' }}>({pct}%)</span>
+            </div>
+          </div>
+          <div className="wb-kpi-cell">
+            <div className="wb-meta-label">
+              {track === 'penyisihan' ? 'Menuju Penyisihan (11 Jan 2027)' : 'Menuju Final TILC (31 Jan 2027)'}
+            </div>
+            <div style={{ marginTop: 4, fontSize: 22, fontWeight: 600, color: 'var(--accent-secondary)' }}>
+              {track === 'penyisihan' ? countdown.penyisihanLabel : countdown.finalLabel}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* SECOND BAND: COMPETITION COUNTDOWN & ACTIVE TRACK FOCUS */}
+      {/* SIGNATURE INTERACTIVE NETWORK LAB RIGHT ON THE FIRST SCREEN */}
+      <LiveTopologyWorkbench />
+
+      {/* FULL-WIDTH UNCLIPPED 52-WEEK CONTRIBUTION HEATMAP */}
+      <section aria-label="Peta Aktivitas Belajar 52 Minggu" className="wb-card" style={{ padding: 16 }}>
+        <ContributionHeatmap
+          heatmap={summary.heatmap}
+          activeDays={summary.activeDays}
+          totalXp={summary.totalXp}
+          todayWib={summary.todayWib}
+        />
+      </section>
+
+      {/* NEXT MODULE + COMPETITION ROADMAP / SCHEDULE */}
       <section
-        aria-label="Target Kompetisi dan Jalur Belajar"
-        className="grid grid-cols-1 md:grid-cols-[1.45fr_1fr] gap-5"
+        aria-label="Target Modul dan Jadwal NETCOMP 5.0"
+        className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-5 items-start"
       >
         <div className="wb-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <div>
-              <div className="wb-kicker">
-                {track === 'penyisihan' ? 'FOKUS PENYISIHAN (PACKET TRACER 9.0.1)' : 'TRACK 2: FINAL (PNETLAB CISCO IOL)'}
+              <div className="wb-meta-label">
+                {track === 'penyisihan' ? 'Langkah berikutnya: Packet Tracer 9.0.1' : 'Langkah berikutnya: PNETLab Cisco IOL'}
               </div>
-              <h2 className="wb-heading-2" style={{ marginTop: 4 }}>
+              <h2 className="wb-heading-2" style={{ marginTop: 2 }}>
                 {nextModule.title}
               </h2>
             </div>
-
-            <div role="group" aria-label="Pilih Jalur Kompetisi" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              <button
-                type="button"
-                className={`wb-btn wb-btn-compact ${track === 'penyisihan' ? 'wb-btn-primary' : 'wb-btn-secondary'}`}
-                onClick={() => setTrack('penyisihan')}
-              >
-                Track 1: Penyisihan
-              </button>
-              <button
-                type="button"
-                className={`wb-btn wb-btn-compact ${track === 'final' ? 'wb-btn-primary' : 'wb-btn-secondary'}`}
-                onClick={() => setTrack('final')}
-              >
-                Track 2: Final
-              </button>
-            </div>
+            <span className="wb-chip wb-diff-easy">{nextModule.code}</span>
           </div>
 
           <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14 }}>
@@ -273,21 +274,17 @@ export function DashboardPage() {
 
           <div>
             <div
+              className="wb-num"
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 12,
-                color: 'var(--text-secondary)',
+                fontSize: 12.5,
+                color: 'var(--text-muted)',
                 marginBottom: 6,
               }}
             >
-              <span>
-                {track === 'penyisihan' ? 'Progres Fokus Penyisihan' : 'Progres Persiapan Final'}
-              </span>
-              <span>
-                {activeDone} / {activeTotal} unit ({pct}%)
-              </span>
+              <span>Kelengkapan jalur aktif</span>
+              <span>{activeDone} / {activeTotal} unit ({pct}%)</span>
             </div>
             <div
               role="progressbar"
@@ -296,82 +293,133 @@ export function DashboardPage() {
               aria-valuemax={100}
               aria-label="Progres Jalur Belajar"
               style={{
-                height: 8,
-                borderRadius: 4,
+                height: 6,
+                borderRadius: 3,
                 background: 'var(--bg-recessed)',
-                border: '1px solid var(--border-subtle)',
                 overflow: 'hidden',
               }}
             >
-              <div style={{ width: `${pct}%`, height: '100%', background: 'var(--accent)' }} />
+              <div style={{ width: `${pct}%`, height: '100%', background: 'var(--accent)', transition: 'width 200ms ease' }} />
             </div>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-            <Link to={`/belajar/${nextModule.slug}`} className="wb-btn wb-btn-primary">
-              Buka Modul Interaktif
+            <Link to={`/belajar/${nextModule.slug}`} className="wb-btn wb-btn-secondary wb-btn-compact">
+              Lanjut: {nextModule.code}
             </Link>
-            <Link to="/latihan/vlsm" className="wb-btn wb-btn-secondary">
+            <Link to="/latihan/vlsm" className="wb-btn wb-btn-secondary wb-btn-compact">
               Tes Speed Drill VLSM
             </Link>
+            <Link to="/latihan/cli/cli-vlan-trunk-3560" className="wb-btn wb-btn-ghost wb-btn-compact">
+              Latihan CLI Catalyst 3560
+            </Link>
+          </div>
+
+          <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 600 }}>Peta 5 Tahap Penyisihan</span>
+              <Link to="/belajar" style={{ fontSize: 12.5, color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>
+                Buka Kurikulum
+              </Link>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {stageRows.map((row) => {
+                const rowPct = Math.round((row.done / Math.max(1, row.total)) * 100);
+                return (
+                  <Link
+                    key={row.id}
+                    to={row.to}
+                    className="wb-card-interactive"
+                    style={{
+                      padding: '10px 12px',
+                      textDecoration: 'none',
+                      color: 'inherit',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                    }}
+                  >
+                    <span style={{ fontSize: 13.5, fontWeight: 500 }}>{row.title}</span>
+                    <div className="wb-num" style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                      <div style={{ width: 64, height: 4, borderRadius: 2, background: 'var(--bg-recessed)', overflow: 'hidden' }}>
+                        <div style={{ width: `${rowPct}%`, height: '100%', background: 'var(--accent)' }} />
+                      </div>
+                      <span style={{ fontSize: 12, color: 'var(--text-muted)', minWidth: 36, textAlign: 'right' }}>
+                        {row.done}/{row.total}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </div>
 
-        <aside className="wb-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 14 }}>
+        <aside className="wb-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <div className="wb-kicker">HITUNG MUNDUR NETCOMP 5.0 UGM</div>
-            <div
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 32,
-                fontWeight: 700,
-                color: 'var(--accent-secondary)',
-                marginTop: 6,
-                lineHeight: 1.1,
-              }}
-            >
-              {track === 'penyisihan' ? countdown.penyisihanLabel : countdown.finalLabel}
-            </div>
+            <div className="wb-meta-label">Linimasa Resmi NETCOMP 5.0 UGM</div>
+            <h2 className="wb-heading-2" style={{ marginTop: 2 }}>
+              Target Hari-H Kompetisi
+            </h2>
             <p style={{ margin: '6px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>
               {track === 'penyisihan'
-                ? 'Menuju Babak Penyisihan 11 Jan 2027 (9 jam Packet Tracer 9.0.1 + PoC PDF).'
-                : 'Menuju Babak Final 31 Jan 2027 (225 menit PNETLab Cisco IOL + Presentasi 15 menit).'}
+                ? 'Babak Penyisihan 11 Jan 2027 (9 jam murni Cisco Packet Tracer >= 9.0.1 + PoC PDF, Zero-AI).'
+                : 'Babak Final 31 Jan 2027 (225 menit PNETLab Cisco IOL + 15 menit Presentasi & Q&A Juri).'}
             </p>
           </div>
 
           <ul
+            className="wb-num"
             style={{
               listStyle: 'none',
               margin: 0,
-              padding: '12px 0 0',
+              padding: 0,
               borderTop: '1px solid var(--border-subtle)',
               display: 'flex',
               flexDirection: 'column',
-              gap: 8,
               fontSize: 13,
             }}
           >
-            <li style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Technical Meeting</span>
-              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>03 Jan 2027</span>
-            </li>
-            <li style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Warm Up E-lok</span>
-              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>10 Jan 2027</span>
-            </li>
-            <li style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Babak Penyisihan</span>
-              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent)' }}>11 Jan 2027</span>
-            </li>
-            <li style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Babak Final TILC</span>
-              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>31 Jan 2027</span>
-            </li>
+            {[
+              { label: 'Technical Meeting', date: '03 Jan 2027', highlight: false },
+              { label: 'Warm Up E-lok', date: '10 Jan 2027', highlight: false },
+              { label: 'Babak Penyisihan (PT 9.0.1)', date: '11 Jan 2027', highlight: true },
+              { label: 'Babak Final TILC (PNETLab)', date: '31 Jan 2027', highlight: false },
+            ].map((m) => (
+              <li
+                key={m.label}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  padding: '10px 0',
+                  borderBottom: '1px solid var(--border-subtle)',
+                }}
+              >
+                <span style={{ color: m.highlight ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: m.highlight ? 600 : 400 }}>
+                  {m.label}
+                </span>
+                <span style={{ color: m.highlight ? 'var(--accent)' : 'var(--text-muted)', fontWeight: m.highlight ? 600 : 400 }}>
+                  {m.date}
+                </span>
+              </li>
+            ))}
           </ul>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <Link to="/study-cases" className="wb-btn wb-btn-secondary wb-btn-compact" style={{ justifyContent: 'space-between' }}>
+              <span>Study Cases SC-01 s.d. SC-05</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Spoiler-locked</span>
+            </Link>
+            <Link to="/kamus" className="wb-btn wb-btn-secondary wb-btn-compact" style={{ justifyContent: 'space-between' }}>
+              <span>Kamus Perangkat &amp; 5 Aturan Emas PT</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Cheat sheet</span>
+            </Link>
+          </div>
         </aside>
       </section>
 
-      {/* THIRD BAND: RECOMMENDED NEXT DRILLS (DEVOPSLABS WORKFLOW, WORKBENCH IDENTITY) */}
+      {/* RECOMMENDED NEXT DRILLS (4 INTERACTIVE CARDS) */}
       <section aria-label="Rekomendasi Latihan Berikutnya">
         <div
           style={{
@@ -380,196 +428,58 @@ export function DashboardPage() {
             justifyContent: 'space-between',
             alignItems: 'baseline',
             gap: 10,
-            marginBottom: 14,
+            marginBottom: 12,
           }}
         >
           <div>
             <h2 className="wb-heading-2">Rekomendasi Latihan Berikutnya</h2>
-            <p style={{ margin: '4px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>
+            <p style={{ margin: '2px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>
               Latihan Zero-AI harian untuk mengunci kecepatan VLSM, sintaks Cisco IOS, dan deteksi bug konfigurasi.
             </p>
           </div>
-          <Link
-            to="/latihan"
-            style={{ color: 'var(--accent)', fontSize: 14, fontWeight: 600, textDecoration: 'none' }}
-          >
+          <Link to="/latihan" style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>
             Lihat semua tantangan
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {recommendations.map((rec) => (
             <Link
               key={rec.id}
               to={rec.to}
               data-testid="recommended-card"
-              className="wb-card"
+              className="wb-card-interactive"
               style={{
-                padding: 18,
+                padding: 16,
                 textDecoration: 'none',
                 color: 'inherit',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                gap: 16,
-                borderColor: rec.done ? 'var(--accent)' : 'var(--border-subtle)',
+                gap: 14,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                <div
-                  style={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: 8,
-                    background: 'var(--bg-recessed)',
-                    border: '1px solid var(--border-subtle)',
-                    display: 'grid',
-                    placeItems: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  {rec.kind === 'cli' && <CliPromptIcon size={20} />}
-                  {rec.kind === 'vlsm' && <SubnetGridIcon size={20} />}
-                  {rec.kind === 'quiz' && <TroubleshootIcon size={20} />}
-                  {rec.kind === 'module' && <RouterIcon size={20} />}
-                </div>
-                <div style={{ fontWeight: 600, fontSize: 14.5, lineHeight: 1.35 }}>
-                  {rec.title}
-                </div>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                <span style={{ color: 'var(--text-muted)', marginTop: 2, flexShrink: 0 }}>
+                  {rec.kind === 'cli' && <CliPromptIcon size={17} />}
+                  {rec.kind === 'vlsm' && <SubnetGridIcon size={17} />}
+                  {rec.kind === 'quiz' && <TroubleshootIcon size={17} />}
+                  {rec.kind === 'module' && <RouterIcon size={17} />}
+                </span>
+                <div style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.38 }}>{rec.title}</div>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <span className={`wb-chip wb-diff-${rec.difficulty}`}>
                   {rec.difficulty === 'easy' ? 'Easy' : rec.difficulty === 'medium' ? 'Medium' : 'Hard'}
                 </span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--text-muted)' }}>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   {rec.topic}
                 </span>
               </div>
             </Link>
           ))}
         </div>
-      </section>
-
-      {/* FOURTH BAND: ROADMAP BY STAGE */}
-      <section aria-label="Peta Tahap Kurikulum" className="wb-card" style={{ padding: 20 }}>
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'baseline',
-            gap: 8,
-            marginBottom: 14,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <SwitchL3Icon size={22} />
-            <h2 className="wb-heading-2">
-              {track === 'penyisihan' ? 'Peta Tahap Penyisihan (Tahap 1 sampai 5)' : 'Peta Persiapan Babak Final (5 Unit)'}
-            </h2>
-          </div>
-          <Link to="/belajar" style={{ color: 'var(--accent)', fontSize: 13.5, fontWeight: 600, textDecoration: 'none' }}>
-            Buka Kurikulum Penuh
-          </Link>
-        </div>
-
-        {track === 'penyisihan' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {stageRows.map((row) => {
-              const rowPct = Math.round((row.done / Math.max(1, row.total)) * 100);
-              return (
-                <Link
-                  key={row.id}
-                  to={row.to}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'minmax(0, 1fr) auto',
-                    gap: '6px 14px',
-                    alignItems: 'center',
-                    padding: '12px 14px',
-                    borderRadius: 'var(--radius-btn)',
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border-subtle)',
-                    textDecoration: 'none',
-                    color: 'var(--text-primary)',
-                  }}
-                >
-                  <span style={{ fontWeight: 600, fontSize: 14 }}>{row.title}</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5, color: row.done === row.total ? 'var(--accent)' : 'var(--text-secondary)' }}>
-                    {row.done} / {row.total} selesai
-                  </span>
-                  <div
-                    style={{
-                      gridColumn: '1 / -1',
-                      height: 6,
-                      borderRadius: 3,
-                      background: 'var(--bg-recessed)',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <div style={{ width: `${rowPct}%`, height: '100%', background: 'var(--accent)' }} />
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {TRACK2_MODULES.map((mod) => {
-              const done = completedSet.has(`module:${mod.slug}`);
-              return (
-                <Link
-                  key={mod.slug}
-                  to={`/belajar/${mod.slug}`}
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '12px 14px',
-                    borderRadius: 'var(--radius-btn)',
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border-subtle)',
-                    textDecoration: 'none',
-                    color: 'var(--text-primary)',
-                  }}
-                >
-                  <span style={{ fontWeight: 600, fontSize: 14 }}>
-                    {mod.code}: {mod.title}
-                  </span>
-                  <span className={`wb-chip ${done ? 'wb-diff-easy' : 'wb-diff-medium'}`}>
-                    {done ? 'Selesai' : 'Track Final'}
-                  </span>
-                </Link>
-              );
-            })}
-            <Link
-              to="/study-cases?track=final"
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 10,
-                padding: '12px 14px',
-                borderRadius: 'var(--radius-btn)',
-                background: 'var(--bg-elevated)',
-                border: '1px solid var(--border-subtle)',
-                textDecoration: 'none',
-                color: 'var(--text-primary)',
-              }}
-            >
-              <span style={{ fontWeight: 600, fontSize: 14 }}>
-                SC-05: Simulasi Final 225 Menit PNETLab 16-Fault Gauntlet
-              </span>
-              <span className={`wb-chip ${completedSet.has('study_case:sc-05') ? 'wb-diff-easy' : 'wb-diff-hard'}`}>
-                {completedSet.has('study_case:sc-05') ? 'Selesai' : 'Hard'}
-              </span>
-            </Link>
-          </div>
-        )}
       </section>
     </div>
   );

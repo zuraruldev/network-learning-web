@@ -37,8 +37,8 @@ function CliDeviceMiniSvg({
         aria-label={`Diagram mini perangkat ${hostname} (${deviceModel})`}
         style={{ display: 'block', maxHeight: 78 }}
       >
-        <line x1="68" y1="38" x2="112" y2="38" stroke="var(--wire-active)" strokeWidth="2" />
-        <line x1="248" y1="38" x2="292" y2="38" stroke={allOk ? 'var(--wire-active)' : 'var(--wire-idle)'} strokeWidth="2" strokeDasharray={allOk ? undefined : '4 3'} />
+        <line x1="68" y1="38" x2="112" y2="38" stroke="var(--wire-active)" strokeWidth="2.2" className="wb-wire-flow" />
+        <line x1="248" y1="38" x2="292" y2="38" stroke={allOk ? 'var(--wire-active)' : 'var(--wire-idle)'} strokeWidth="2.2" strokeDasharray={allOk ? undefined : '4 3'} className={allOk ? 'wb-wire-flow' : undefined} />
         <rect x="10" y="20" width="58" height="36" rx="6" fill="var(--bg-elevated)" stroke="var(--border-subtle)" />
         <text x="39" y="36" textAnchor="middle" fill="var(--text-muted)" fontSize="9" fontFamily="IBM Plex Mono, monospace">CONSOLE</text>
         <text x="39" y="48" textAnchor="middle" fill="var(--accent)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace" fontWeight="700">RS-232</text>
@@ -76,6 +76,8 @@ export function CliTrainerPage() {
   const [allComplete, setAllComplete] = useState(false);
   const [blindMode, setBlindMode] = useState(false);
   const [cmdInput, setCmdInput] = useState('');
+  const [cmdHistory, setCmdHistory] = useState<string[]>([]);
+  const [historyCursor, setHistoryCursor] = useState<number>(-1);
   const [hintIdx, setHintIdx] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [showRunModal, setShowRunModal] = useState(false);
@@ -157,6 +159,8 @@ export function CliTrainerPage() {
     setLogs((prev) => [...prev, ...added]);
     setSession(res.nextState);
     setCompletedGoals(res.completedGoals);
+    setCmdHistory((prev) => [...prev, typed]);
+    setHistoryCursor(-1);
     setCmdInput('');
 
     if (res.allComplete && !recordedRef.current) {
@@ -203,8 +207,27 @@ export function CliTrainerPage() {
     setHintIdx((i) => Math.min(i + 1, drill.hints.length - 1));
   }
 
-  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
-  const ss = String(elapsedSec % 60).padStart(2, '0');
+  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0'); // taste-skill-ignore: clock mm:ss
+  const ss = String(elapsedSec % 60).padStart(2, '0'); // taste-skill-ignore: clock mm:ss
+
+  function handleCliKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'ArrowUp' && cmdHistory.length > 0) {
+      e.preventDefault();
+      const nextIdx = historyCursor < 0 ? cmdHistory.length - 1 : Math.max(0, historyCursor - 1);
+      setHistoryCursor(nextIdx);
+      setCmdInput(cmdHistory[nextIdx]);
+    } else if (e.key === 'ArrowDown' && historyCursor >= 0) {
+      e.preventDefault();
+      const nextIdx = historyCursor + 1;
+      if (nextIdx >= cmdHistory.length) {
+        setHistoryCursor(-1);
+        setCmdInput('');
+      } else {
+        setHistoryCursor(nextIdx);
+        setCmdInput(cmdHistory[nextIdx]);
+      }
+    }
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -213,7 +236,7 @@ export function CliTrainerPage() {
           Kembali ke Arena Latihan
         </Link>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-secondary)' }}>
+          <span className="wb-num" style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
             Waktu: {mm}:{ss}
           </span>
           <button
@@ -231,8 +254,8 @@ export function CliTrainerPage() {
         {/* LEFT PANE: BRIEF & LIVE GOAL CHECKLIST */}
         <section className="wb-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <div className="wb-kicker">{drill.topic} / {drill.deviceModel.toUpperCase()}</div>
-            <h1 className="wb-heading-1" style={{ fontSize: 21, marginTop: 4 }}>{drill.title}</h1>
+            <div className="wb-meta-label">{drill.topic} · {drill.deviceModel.toUpperCase()}</div>
+            <h1 className="wb-heading-1" style={{ fontSize: 21, marginTop: 2 }}>{drill.title}</h1>
             <p style={{ margin: '8px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>{drill.summary}</p>
           </div>
 
@@ -260,8 +283,8 @@ export function CliTrainerPage() {
           )}
 
           <div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
-              TARGET KONFIGURASI ({completedGoals.length} / {drill.goals.length})
+            <div className="wb-meta-label wb-num" style={{ marginBottom: 8 }}>
+              Target konfigurasi ({completedGoals.length} / {drill.goals.length})
             </div>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
               {drill.goals.map((g) => {
@@ -401,7 +424,8 @@ export function CliTrainerPage() {
               spellCheck={false}
               value={cmdInput}
               onChange={(e) => setCmdInput(e.target.value)}
-              placeholder={blindMode ? 'Ketik perintah IOS tanpa hint...' : 'Ketik perintah IOS (mendukung en, conf t, int, sw, do wr)...'}
+              onKeyDown={handleCliKeyDown}
+              placeholder={blindMode ? 'Ketik perintah IOS tanpa hint...' : 'Ketik perintah IOS (Arrow Up/Down untuk riwayat)...'}
               style={{
                 flex: 1,
                 minHeight: 40,
@@ -418,8 +442,25 @@ export function CliTrainerPage() {
             </button>
           </form>
 
+          {!blindMode && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Pintasan cepat:</span>
+              {['enable', 'conf t', 'exit', 'do wr'].map((quick) => (
+                <button
+                  key={quick}
+                  type="button"
+                  className="wb-btn wb-btn-secondary wb-btn-compact"
+                  style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}
+                  onClick={() => setCmdInput(quick)}
+                >
+                  {quick}
+                </button>
+              ))}
+            </div>
+          )}
+
           <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-muted)' }}>
-            Urutan konfigurasi bebas selama seluruh target terpenuhi. Singkatan standar Cisco (en, conf t, int gi0/1, sw mode tr, do wr, exit, end) didukung penuh.
+            Urutan konfigurasi bebas selama seluruh target terpenuhi. Mendukung singkatan standar Cisco (en, conf t, int gi0/1, sw mo tr, do wr, exit, end) dan tombol Panah Atas/Bawah untuk riwayat perintah.
           </p>
         </section>
       </div>

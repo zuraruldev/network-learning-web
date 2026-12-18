@@ -74,7 +74,7 @@ export function LearnPage() {
           }}
         >
           <div>
-            <div className="wb-kicker">KURIKULUM INTERAKTIF NETCOMP 5.0</div>
+            <div className="wb-meta-label">Kurikulum interaktif NETCOMP 5.0</div>
             <h1 className="wb-heading-1" style={{ marginTop: 4 }}>
               Belajar Jaringan dari Nol
             </h1>
@@ -83,17 +83,19 @@ export function LearnPage() {
             </p>
           </div>
 
-          <div role="group" aria-label="Pilih Track Kurikulum" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <div className="wb-tab-bar" role="group" aria-label="Pilih Track Kurikulum">
             <button
               type="button"
-              className={`wb-btn wb-btn-compact ${track === 'penyisihan' ? 'wb-btn-primary' : 'wb-btn-secondary'}`}
+              className="wb-tab-btn"
+              aria-pressed={track === 'penyisihan'}
               onClick={() => switchTrack('penyisihan')}
             >
               Track 1: Penyisihan ({TRACK1_MODULES.length})
             </button>
             <button
               type="button"
-              className={`wb-btn wb-btn-compact ${track === 'final' ? 'wb-btn-primary' : 'wb-btn-secondary'}`}
+              className="wb-tab-btn"
+              aria-pressed={track === 'final'}
               onClick={() => switchTrack('final')}
             >
               Track 2: Final ({TRACK2_MODULES.length})
@@ -137,7 +139,7 @@ export function LearnPage() {
                   key={mod.slug}
                   to={`/belajar/${mod.slug}`}
                   data-testid="module-card"
-                  className="wb-card"
+                  className="wb-card-interactive"
                   style={{
                     padding: 18,
                     textDecoration: 'none',

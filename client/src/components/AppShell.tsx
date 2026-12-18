@@ -47,49 +47,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div
           className="wb-container"
           style={{
-            minHeight: 62,
+            minHeight: 56,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 12,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
             <Link
               to="/"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 10,
+                gap: 9,
                 textDecoration: 'none',
                 color: 'var(--text-primary)',
                 fontWeight: 700,
-                fontSize: 18,
+                fontSize: 16.5,
                 letterSpacing: '-0.02em',
               }}
             >
-              <ZuraNetLogo size={28} />
+              <ZuraNetLogo size={26} />
               <span>ZuraNet</span>
             </Link>
 
-            <nav aria-label="Navigasi Utama" className="hidden md:flex items-center gap-1">
+            <nav aria-label="Navigasi Utama" className="hidden lg:flex items-center gap-1">
               {NAV_ITEMS.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   end={item.end}
-                  style={({ isActive }) => ({
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    minHeight: 40,
-                    padding: '6px 12px',
-                    borderRadius: 'var(--radius-btn)',
-                    textDecoration: 'none',
-                    fontSize: 14,
-                    fontWeight: isActive ? 600 : 500,
-                    background: isActive ? 'var(--accent-soft)' : 'transparent',
-                    color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
-                  })}
+                  className="wb-nav-link"
                 >
                   {item.label}
                 </NavLink>
@@ -99,14 +88,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div
-              className="hidden sm:flex items-center gap-3"
+              className="hidden sm:flex items-center gap-2.5 wb-num whitespace-nowrap"
               style={{
                 padding: '5px 10px',
                 borderRadius: 'var(--radius-chip)',
                 background: 'var(--bg-recessed)',
                 border: '1px solid var(--border-subtle)',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 12,
+                fontSize: 12.5,
+                fontWeight: 500,
               }}
             >
               <span style={{ color: 'var(--accent-secondary)', fontWeight: 600 }}>
@@ -130,14 +119,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {user ? (
               <Link
                 to="/profil"
-                className="wb-btn wb-btn-secondary wb-btn-compact hidden md:inline-flex"
+                className="wb-btn wb-btn-secondary wb-btn-compact hidden lg:inline-flex"
               >
                 {user.displayName}
               </Link>
             ) : (
               <Link
                 to="/login"
-                className="wb-btn wb-btn-primary wb-btn-compact hidden md:inline-flex"
+                className="wb-btn wb-btn-secondary wb-btn-compact hidden lg:inline-flex"
               >
                 Masuk
               </Link>
@@ -145,7 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <button
               type="button"
-              className="wb-btn wb-btn-secondary md:hidden"
+              className="wb-btn wb-btn-secondary lg:hidden"
               style={{ minHeight: 44, padding: '8px 12px', fontSize: 13 }}
               aria-expanded={menuOpen}
               aria-controls="mobile-nav-drawer"
@@ -160,7 +149,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <nav
             id="mobile-nav-drawer"
             aria-label="Navigasi Mobile"
-            className="md:hidden"
+            className="lg:hidden"
             style={{
               background: 'var(--bg-surface)',
               borderTop: '1px solid var(--border-subtle)',
@@ -180,10 +169,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     padding: '10px 12px',
                     borderRadius: 'var(--radius-btn)',
                     textDecoration: 'none',
-                    fontSize: 15,
+                    fontSize: 14.5,
                     fontWeight: isActive ? 600 : 500,
-                    background: isActive ? 'var(--accent-soft)' : 'var(--bg-elevated)',
-                    color: isActive ? 'var(--accent)' : 'var(--text-primary)',
+                    background: isActive ? 'var(--bg-elevated)' : 'transparent',
+                    borderLeft: isActive ? '2px solid var(--accent)' : '2px solid transparent',
+                    color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
                   })}
                 >
                   {item.label}
@@ -206,7 +196,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      <main id="main-content" className="wb-container" style={{ flex: 1, paddingBlock: 'clamp(20px, 3vw, 32px)' }}>
+      <main id="main-content" className="wb-container" style={{ flex: 1, paddingBlock: 'clamp(18px, 2.5vw, 28px)' }}>
         {children}
       </main>
 
@@ -214,13 +204,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         style={{
           borderTop: '1px solid var(--border-subtle)',
           background: 'var(--bg-surface)',
-          marginTop: 40,
+          marginTop: 36,
         }}
       >
         <div
           className="wb-container"
           style={{
-            paddingBlock: 20,
+            paddingBlock: 18,
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',

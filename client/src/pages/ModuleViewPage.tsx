@@ -16,8 +16,8 @@ function InlineVlsmExplorer({ preset }: { preset: string }) {
 
   return (
     <div className="wb-card" style={{ padding: 20 }}>
-      <div className="wb-kicker">EKSPLORER INTERAKTIF MAGIC NUMBER &amp; BINER</div>
-      <h2 className="wb-heading-2" style={{ marginTop: 4 }}>Bedah Subnet IPv4 Secara Langsung</h2>
+      <div className="wb-meta-label">Eksplorer interaktif Magic Number &amp; biner</div>
+      <h2 className="wb-heading-2" style={{ marginTop: 2 }}>Bedah Subnet IPv4 Secara Langsung</h2>
       <p style={{ margin: '4px 0 14px', fontSize: 13.5, color: 'var(--text-secondary)' }}>
         Ubah IP atau prefix di bawah ini untuk melihat Network, Broadcast, Wildcard Mask, dan Magic Number seketika.
       </p>
@@ -127,7 +127,7 @@ export function ModuleViewPage() {
       {/* HEADER & BEGINNER ANALOGY */}
       <section className="wb-card-featured" style={{ padding: 'clamp(18px, 2.5vw, 26px)' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-          <span className="wb-kicker">{mod.code} / ~{mod.estimatedMinutes} MENIT</span>
+          <span className="wb-meta-label wb-num">{mod.code} · ~{mod.estimatedMinutes} menit</span>
           <span className={`wb-chip ${alreadyCompleted ? 'wb-diff-easy' : `wb-diff-${mod.difficulty}`}`}>
             {alreadyCompleted ? 'Selesai' : mod.difficulty}
           </span>
@@ -147,7 +147,7 @@ export function ModuleViewPage() {
             border: '1px solid var(--accent)',
           }}
         >
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, fontWeight: 700, color: 'var(--accent)', marginBottom: 4 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent)', marginBottom: 4 }}>
             ANALOGI PEMULA
           </div>
           <p style={{ margin: 0, fontSize: 14, color: 'var(--text-primary)' }}>{mod.analogy}</p>
@@ -195,7 +195,7 @@ export function ModuleViewPage() {
             borderColor: 'var(--accent-secondary)',
           }}
         >
-          <div className="wb-kicker" style={{ color: 'var(--accent-secondary)', marginBottom: 4 }}>
+          <div className="wb-meta-label" style={{ color: 'var(--accent-secondary)', marginBottom: 4 }}>
             PERHATIAN KHUSUS KOMPETISI
           </div>
           <h2 className="wb-heading-2" style={{ marginBottom: 12 }}>
@@ -211,7 +211,7 @@ export function ModuleViewPage() {
 
       {mod.commandSpotlight && (
         <section className="wb-card" style={{ padding: 20 }}>
-          <div className="wb-kicker" style={{ marginBottom: 6 }}>{mod.commandSpotlight.label}</div>
+          <div className="wb-meta-label" style={{ marginBottom: 6 }}>{mod.commandSpotlight.label}</div>
           <pre
             className="wb-panel-recessed"
             style={{ margin: 0, padding: 14, overflowX: 'auto', fontSize: 13, color: 'var(--text-primary)' }}

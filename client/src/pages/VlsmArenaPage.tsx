@@ -99,12 +99,12 @@ export function VlsmArenaPage() {
         <Link to="/latihan" style={{ color: 'var(--accent)', fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>
           Kembali ke Arena Latihan
         </Link>
-        <div role="tablist" aria-label="Pilih Mode VLSM" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <div className="wb-tab-bar" role="tablist" aria-label="Pilih Mode VLSM">
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'learn'}
-            className={`wb-btn wb-btn-compact ${tab === 'learn' ? 'wb-btn-primary' : 'wb-btn-secondary'}`}
+            className="wb-tab-btn"
             onClick={() => setTab('learn')}
           >
             Mode Belajar &amp; Kalkulator VLSM
@@ -113,7 +113,7 @@ export function VlsmArenaPage() {
             type="button"
             role="tab"
             aria-selected={tab === 'speed'}
-            className={`wb-btn wb-btn-compact ${tab === 'speed' ? 'wb-btn-primary' : 'wb-btn-secondary'}`}
+            className="wb-tab-btn"
             onClick={() => setTab('speed')}
           >
             Speed Drill (&lt;30 Detik)
@@ -124,8 +124,8 @@ export function VlsmArenaPage() {
       {tab === 'learn' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <section className="wb-card" style={{ padding: 22 }}>
-            <div className="wb-kicker">EKSPLORER SUBNET &amp; BINER</div>
-            <h1 className="wb-heading-1" style={{ marginTop: 4 }}>Bedah IPv4 CIDR &amp; Magic Number</h1>
+            <div className="wb-meta-label">Eksplorer subnet &amp; bit masker IPv4</div>
+            <h1 className="wb-heading-1" style={{ marginTop: 2 }}>Bedah IPv4 CIDR &amp; Magic Number</h1>
             <p style={{ margin: '6px 0 14px', fontSize: 14, color: 'var(--text-secondary)' }}>
               Ketik sembarang alamat IP/prefix untuk melihat pembagian biner, Wildcard Mask untuk OSPF/ACL, dan Magic Number tanpa menebak.
             </p>
@@ -181,12 +181,66 @@ export function VlsmArenaPage() {
                 </div>
 
                 <div className="wb-panel-recessed" style={{ padding: 14, overflowX: 'auto' }}>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 6 }}>
-                    REPRESENTASI BINER (OKTET MENARIK: OKTET KE-{analysis.data.interestingOctet})
+                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                    <label htmlFor="vlsm-prefix-slider" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                      Geser Prefix CIDR: <code style={{ color: 'var(--accent)' }}>/{analysis.data.prefix}</code> (Oktet ke-{analysis.data.interestingOctet})
+                    </label>
+                    <input
+                      id="vlsm-prefix-slider"
+                      type="range"
+                      min={16}
+                      max={30}
+                      value={Math.max(16, Math.min(30, analysis.data.prefix))}
+                      onChange={(e) => {
+                        const ipPart = cidrInput.split('/')[0] || '10.10.10.75';
+                        setCidrInput(`${ipPart}/${e.target.value}`);
+                      }}
+                      style={{ width: 180, accentColor: 'var(--accent)' }}
+                    />
                   </div>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    <div>IP   : {analysis.data.binaryOctets.join(' . ')}</div>
-                    <div style={{ color: 'var(--accent)' }}>Mask : {analysis.data.maskBinaryOctets.join(' . ')}</div>
+
+                  {/* CLICKABLE 32-BIT SUBNET MASK BAR */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }} aria-label="Peta 32-bit Subnet Mask">
+                    {[0, 1, 2, 3].map((octIdx) => (
+                      <div key={octIdx} style={{ display: 'flex', gap: 2 }}>
+                        {Array.from({ length: 8 }).map((_, bIdx) => {
+                          const bitPos = octIdx * 8 + bIdx + 1;
+                          const isNetBit = bitPos <= analysis.data.prefix;
+                          return (
+                            <button
+                              key={bitPos}
+                              type="button"
+                              title={`Set prefix /${bitPos}`}
+                              onClick={() => {
+                                if (bitPos >= 8 && bitPos <= 30) {
+                                  const ipPart = cidrInput.split('/')[0] || '10.10.10.75';
+                                  setCidrInput(`${ipPart}/${bitPos}`);
+                                }
+                              }}
+                              style={{
+                                width: 20,
+                                height: 24,
+                                padding: 0,
+                                borderRadius: 3,
+                                border: `1px solid ${isNetBit ? 'var(--accent)' : 'var(--border-subtle)'}`,
+                                background: isNetBit ? 'var(--accent-soft)' : 'var(--bg-surface)',
+                                color: isNetBit ? 'var(--accent)' : 'var(--text-muted)',
+                                fontFamily: 'var(--font-mono)',
+                                fontSize: 11,
+                                fontWeight: 600,
+                              }}
+                            >
+                              {isNetBit ? '1' : '0'}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5 }}>
+                    <code>IP   : {analysis.data.binaryOctets.join(' . ')}</code>
+                    <code style={{ color: 'var(--accent)' }}>Mask : {analysis.data.maskBinaryOctets.join(' . ')}</code>
                   </div>
                 </div>
               </>
@@ -194,8 +248,8 @@ export function VlsmArenaPage() {
           </section>
 
           <section className="wb-card" style={{ padding: 22 }}>
-            <div className="wb-kicker">PEMOTONG BLOK VLSM OTOMATIS (TERBESAR KE TERKECIL)</div>
-            <h2 className="wb-heading-2" style={{ marginTop: 4 }}>Simulasi Alokasi VLSM Multi-Divisi</h2>
+            <div className="wb-meta-label">Pemotong blok VLSM otomatis (terbesar ke terkecil)</div>
+            <h2 className="wb-heading-2" style={{ marginTop: 2 }}>Simulasi Alokasi VLSM Multi-Divisi</h2>
 
             <div className="grid grid-cols-1 md:grid-cols-[0.65fr_1.35fr] gap-4 mt-4 mb-4">
               <div>
@@ -261,7 +315,7 @@ export function VlsmArenaPage() {
         </div>
       ) : (
         <section className="wb-card-featured" style={{ padding: 24 }}>
-          <div className="wb-kicker">LATIHAN KECEPATAN ZERO-AI (&lt;30 DETIK / SOAL)</div>
+          <div className="wb-meta-label">Latihan kecepatan Zero-AI (&lt;30 detik / soal)</div>
           <h1 className="wb-heading-1" style={{ marginTop: 4 }}>VLSM &amp; Subnetting Speed Drill</h1>
           <p style={{ margin: '6px 0 18px', fontSize: 14, color: 'var(--text-secondary)' }}>
             Raih akurasi minimal 80% untuk membuka status selesai (+30 XP). Siapkan kertas coretan atau hitung langsung di kepala memakai magic number.
@@ -296,7 +350,7 @@ export function VlsmArenaPage() {
                 className="wb-panel-recessed"
                 style={{ padding: 20, borderColor: correctCount / questions.length >= 0.8 ? 'var(--accent)' : 'var(--accent-secondary)' }}
               >
-                <div className="wb-kicker">HASIL SPEED DRILL</div>
+                <div className="wb-meta-label">Hasil Speed Drill</div>
                 <h2 className="wb-heading-2" style={{ marginTop: 4 }}>
                   Skor: {correctCount} / {questions.length} ({Math.round((correctCount / questions.length) * 100)}%)
                 </h2>

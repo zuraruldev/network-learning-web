@@ -32,7 +32,7 @@ export function StatePanel({
       }}
     >
       <span
-        className="wb-kicker"
+        className="wb-meta-label"
         style={{ color: kind === 'error' ? 'var(--danger)' : 'var(--accent-secondary)' }}
       >
         {kind === 'loading' ? 'MEMUAT DATA' : kind === 'error' ? 'TERJADI KENDALA' : 'BELUM ADA DATA'}
